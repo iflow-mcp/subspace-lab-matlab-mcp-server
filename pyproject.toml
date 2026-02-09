@@ -1,5 +1,5 @@
 [project]
-name = "matlab-mcp-server"
+name = "iflow-mcp_subspace-lab-matlab-mcp-server"
 version = "0.2.3"
 description = "MCP server for MATLAB integration"
 readme = "README.md"
@@ -21,10 +21,12 @@ classifiers = [
 requires-python = ">=3.10,<3.14"
 dependencies = [
     "mcp>=1.0.0",
-    "matlabengine>=24.2.0,<26",
 ]
 
 [project.optional-dependencies]
+matlab = [
+    "matlabengine>=24.2.0,<26",
+]
 dev = [
     "pytest>=8.0.0",
     "pytest-cov>=4.1.0",
@@ -36,9 +38,12 @@ matlab-mcp = "matlab_mcp_server.server:run"
 matlab-cli = "matlab_mcp_server.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/subspace-lab/matlab-mcp-server"
-Repository = "https://github.com/subspace-lab/matlab-mcp-server"
-Issues = "https://github.com/subspace-lab/matlab-mcp-server/issues"
+Homepage = "https://github.com/iflow-mcp/subspace-lab-matlab-mcp-server"
+Repository = "https://github.com/iflow-mcp/subspace-lab-matlab-mcp-server"
+Issues = "https://github.com/iflow-mcp/subspace-lab-matlab-mcp-server/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/matlab_mcp_server"]
 
 [build-system]
 requires = ["hatchling"]

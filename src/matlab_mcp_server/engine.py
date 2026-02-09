@@ -3,6 +3,7 @@
 import io
 import json
 import logging
+import os
 from typing import Optional, Dict, Any, TYPE_CHECKING, List, Union
 from pathlib import Path
 import sys
@@ -15,6 +16,9 @@ except ImportError:
     MATLAB_AVAILABLE = False
     if TYPE_CHECKING:
         import matlab.engine
+
+# Check for mock mode (for testing without MATLAB)
+MOCK_MODE = os.environ.get("MATLAB_MOCK_MODE", "false").lower() == "true"
 
 # Set up logging with a default configuration
 logger = logging.getLogger(__name__)
@@ -71,6 +75,10 @@ class MatlabEngine:
             MatlabNotAvailableError: If MATLAB engine is not installed
             MatlabConnectionError: If MATLAB fails to start
         """
+        if MOCK_MODE:
+            logger.info("Running in MOCK MODE - MATLAB not required")
+            return
+
         if not MATLAB_AVAILABLE:
             logger.error("MATLAB Engine for Python is not installed")
             raise MatlabNotAvailableError(
@@ -105,6 +113,10 @@ class MatlabEngine:
         Raises:
             MatlabEngineError: If stopping the engine fails
         """
+        if MOCK_MODE:
+            logger.info("MOCK MODE: Engine stop (no-op)")
+            return
+
         if self._engine is not None:
             try:
                 logger.info("Stopping MATLAB engine...")
@@ -131,6 +143,13 @@ class MatlabEngine:
         Raises:
             MatlabEngineError: If execution fails catastrophically
         """
+        if MOCK_MODE:
+            logger.debug(f"MOCK MODE: Executing code: {code[:50]}...")
+            return {
+                "output": "Code executed successfully (mock mode)",
+                "error": None,
+            }
+
         if not code or not code.strip():
             logger.warning("Empty code provided to execute()")
             return {"output": "", "error": "No code provided"}
@@ -201,6 +220,8 @@ class MatlabEngine:
         Returns:
             Variable value
         """
+        if MOCK_MODE:
+            return None
         if self._engine is None:
             self.start()
         return self._engine.workspace[name]
@@ -213,6 +234,8 @@ class MatlabEngine:
             name: Variable name
             value: Variable value
         """
+        if MOCK_MODE:
+            return
         if self._engine is None:
             self.start()
         self._engine.workspace[name] = value
@@ -229,6 +252,8 @@ class MatlabEngine:
         Returns:
             Function result(s)
         """
+        if MOCK_MODE:
+            return None
         if self._engine is None:
             self.start()
         func = getattr(self._engine, name)
@@ -244,6 +269,9 @@ class MatlabEngine:
         Returns:
             Dictionary with variable information
         """
+        if MOCK_MODE:
+            return {"variables": []}
+
         if self._engine is None:
             self.start()
 
@@ -285,6 +313,8 @@ class MatlabEngine:
         Args:
             *variables: Variable names to clear. If empty, clears all.
         """
+        if MOCK_MODE:
+            return
         if self._engine is None:
             self.start()
 
@@ -302,6 +332,8 @@ class MatlabEngine:
         Returns:
             Workspace dictionary
         """
+        if MOCK_MODE:
+            return {}
         if self._engine is None:
             self.start()
         return self._engine.workspace
@@ -320,6 +352,9 @@ class MatlabEngine:
         Returns:
             The name of the shared session
         """
+        if MOCK_MODE:
+            return "mock_session"
+
         if self._engine is None:
             self.start()
 
@@ -340,6 +375,9 @@ class MatlabEngine:
         Returns:
             Tuple of session names
         """
+        if MOCK_MODE:
+            return ()
+
         if not MATLAB_AVAILABLE:
             raise ImportError("MATLAB Engine for Python is not installed")
 
@@ -357,6 +395,12 @@ class MatlabEngine:
         Returns:
             MatlabEngine instance connected to the shared session
         """
+        if MOCK_MODE:
+            engine = MatlabEngine()
+            engine._is_shared = True
+            engine._session_name = name or "mock_session"
+            return engine
+
         if not MATLAB_AVAILABLE:
             raise ImportError("MATLAB Engine for Python is not installed")
 
@@ -390,6 +434,9 @@ class MatlabEngine:
         Returns:
             Dictionary with status and path
         """
+        if MOCK_MODE:
+            return {"success": True, "path": "/tmp/mock_figure.png", "format": fmt}
+
         if self._engine is None:
             self.start()
 
@@ -432,6 +479,9 @@ class MatlabEngine:
         Returns:
             Dictionary with status
         """
+        if MOCK_MODE:
+            return {"success": True}
+
         if self._engine is None:
             self.start()
 
@@ -461,6 +511,9 @@ class MatlabEngine:
         Returns:
             Dictionary with status and loaded variables
         """
+        if MOCK_MODE:
+            return {"success": True, "message": f"Loaded from {path} (mock)"}
+
         if self._engine is None:
             self.start()
 
@@ -488,6 +541,9 @@ class MatlabEngine:
         Returns:
             Dictionary with status
         """
+        if MOCK_MODE:
+            return {"success": True, "path": path}
+
         if self._engine is None:
             self.start()
 
@@ -514,6 +570,9 @@ class MatlabEngine:
         Returns:
             Dictionary with status and variable name
         """
+        if MOCK_MODE:
+            return {"success": True, "variable": "imported_data", "format": fmt or "csv"}
+
         if self._engine is None:
             self.start()
 
@@ -558,6 +617,9 @@ class MatlabEngine:
         Returns:
             Dictionary with status
         """
+        if MOCK_MODE:
+            return {"success": True, "path": path, "format": fmt or "csv"}
+
         if self._engine is None:
             self.start()
 
@@ -594,6 +656,12 @@ class MatlabEngine:
         Returns:
             Dictionary with version info
         """
+        if MOCK_MODE:
+            return {
+                "output": "Version: R2024b (mock mode)\nComputer: mock-linux",
+                "error": None,
+            }
+
         if self._engine is None:
             self.start()
 
@@ -615,6 +683,12 @@ class MatlabEngine:
         Returns:
             Dictionary with toolbox info
         """
+        if MOCK_MODE:
+            return {
+                "output": "MATLAB R2024b\nSimulink R2024b\nToolbox 1\nToolbox 2",
+                "error": None,
+            }
+
         if self._engine is None:
             self.start()
 
@@ -640,6 +714,13 @@ class MatlabEngine:
         Returns:
             Dictionary with availability status
         """
+        if MOCK_MODE:
+            return {
+                "installed": True,
+                "output": f"Toolbox available: {name}",
+                "error": None,
+            }
+
         if self._engine is None:
             self.start()
 
@@ -676,6 +757,13 @@ class MatlabEngine:
         Returns:
             Dictionary with help text
         """
+        if MOCK_MODE:
+            return {
+                "success": True,
+                "output": f"Help for {name} (mock mode)",
+                "error": None,
+            }
+
         if self._engine is None:
             self.start()
 
@@ -707,6 +795,13 @@ class MatlabEngine:
         Returns:
             Dictionary with session list and count
         """
+        if MOCK_MODE:
+            return {
+                "success": True,
+                "sessions": [],
+                "count": 0,
+            }
+
         if not MATLAB_AVAILABLE:
             return {
                 "success": False,
@@ -734,6 +829,15 @@ class MatlabEngine:
         Returns:
             Dictionary with connection status
         """
+        if MOCK_MODE:
+            self._is_shared = True
+            self._session_name = session_name
+            return {
+                "success": True,
+                "session_name": session_name,
+                "message": f"Successfully connected to '{session_name}' (mock mode)",
+            }
+
         if not MATLAB_AVAILABLE:
             return {
                 "success": False,
@@ -785,6 +889,15 @@ class MatlabEngine:
         Returns:
             Dictionary with current session info
         """
+        if MOCK_MODE:
+            return {
+                "success": True,
+                "connected": True,
+                "is_shared": self._is_shared,
+                "session_name": self._session_name or "mock_session",
+                "version": "R2024b (mock mode)",
+            }
+
         if self._engine is None:
             return {
                 "success": True,
